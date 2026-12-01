@@ -67,6 +67,17 @@ const githubMods = [
   screenshots: []
 },
   {
+  slug: "damage-effects",
+  name: "Damage Effects",
+  repo: "peureumen/mods",
+  tag: "dmgeff",
+  thumbnail: "https://github.com/peureumen/mods/blob/main/dmgeff.png?raw=true",
+  tagline: "Unofficial Java Port from Bayu for Minecraft 26.3.",
+  about: "",
+  features: [],
+  screenshots: []
+},
+  {
     slug: "shouldersandbeyond",
     name: "Shoulders & Beyond",
     repo: "peureumen/mods",
