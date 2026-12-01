@@ -77,18 +77,16 @@ const githubMods = [
   features: [],
   screenshots: []
 },
-  {
+ {
   slug: "home-builder",
   name: "Home Builder",
   repo: "peureumen/mods",
-  tag: "homebuilderreleases",
+  tag: "hmbuildreleases",
   thumbnail: "https://raw.githubusercontent.com/peureumen/mods/refs/heads/main/hmbild.png",
   tagline: "Build your dream home with Chief Chick and the Builder Crew!",
   about: "",
   features: [],
-  screenshots: [
-  "https://content1.prod.catalog.playfab.com/pf-namespace-b63a0803d3653643/19448669-a1f2-443d-84b3-9735d94071d3/house_builder_addon_panorama_0.jpg"
-]
+  screenshots: []
 },
   {
     slug: "shouldersandbeyond",
