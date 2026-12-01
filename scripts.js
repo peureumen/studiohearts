@@ -78,6 +78,17 @@ const githubMods = [
   screenshots: []
 },
   {
+  slug: "home-builder",
+  name: "Home Builder",
+  repo: "peureumen/mods",
+  tag: "homebuilderreleases",
+  thumbnail: "https://raw.githubusercontent.com/peureumen/mods/refs/heads/main/hmbild.png",
+  tagline: "Build your dream home with Chief Chick and the Builder Crew!",
+  about: "",
+  features: [],
+  screenshots: []
+},
+  {
     slug: "shouldersandbeyond",
     name: "Shoulders & Beyond",
     repo: "peureumen/mods",
