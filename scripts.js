@@ -86,7 +86,9 @@ const githubMods = [
   tagline: "Build your dream home with Chief Chick and the Builder Crew!",
   about: "",
   features: [],
-  screenshots: []
+  screenshots: [
+  "https://content1.prod.catalog.playfab.com/pf-namespace-b63a0803d3653643/19448669-a1f2-443d-84b3-9735d94071d3/house_builder_addon_panorama_0.jpg"
+]
 },
   {
     slug: "shouldersandbeyond",
