@@ -230,14 +230,21 @@ code {
 .hero-lead { font: 600 clamp(1.3rem, 1rem + 1.4vw, 1.8rem)/1.25 var(--display); margin-bottom: .6em; }
 .hero-sub { max-width: 46ch; color: var(--muted); font-size: 1.1rem; margin-bottom: 1.6em; }
 .hero-links { margin: 1.4em 0 0 3px; color: var(--muted); }
-.hero-art { justify-self: center; width: min(100%, 340px); }
-.hero-art img {
-  width: 100%; aspect-ratio: 1;
+.hero-art {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 340px);
+  aspect-ratio: 1;
   background: var(--surface-2);
   box-shadow:
     0 -4px 0 0 var(--pink), 0 4px 0 0 var(--pink), -4px 0 0 0 var(--pink), 4px 0 0 0 var(--pink),
     18px 18px 0 0 var(--hero-shadow);
 }
+.hero-art img { width: 100%; height: 100%; object-fit: cover; }
+.resolve-canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+/* The photo waits for the pixel-in; if scripts fail it still shows after 2.5s. */
+.will-resolve img { visibility: hidden; animation: reveal 0s 2.5s forwards; }
+@keyframes reveal { to { visibility: visible; } }
 
 /* ---------- sections ---------- */
 .section { scroll-margin-top: calc(var(--bar-h) + 24px); }
@@ -261,7 +268,7 @@ code {
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
 .mod { display: flex; flex-direction: column; padding: 0; color: inherit; text-decoration: none; }
 .mod:hover { --bd: var(--pink); }
-.mod-art { display: block; background: var(--surface-2); }
+.mod-art { display: block; overflow: hidden; background: var(--surface-2); }
 .mod-art img, .mod-art .thumb-fallback { width: 100%; aspect-ratio: 1; object-fit: cover; }
 .mod-body { display: flex; flex-direction: column; gap: 6px; flex: 1; padding: 14px 16px 16px; }
 .mod-name { font: 600 1.2rem/1.2 var(--display); }
@@ -431,4 +438,62 @@ code {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .btn:active { transform: none; }
+  .resolve-canvas { display: none; }
+}
+
+/* =====================================================================
+   Motion. Everything is stepped (steps()) so it moves in chunky
+   "pixel" jumps, and everything is off for people who ask for less motion.
+   Nothing fades in on scroll; motion is for arriving and for answering a click.
+   ===================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+
+  /* Arriving: the name is placed letter by letter, the avatar sharpens in blocks. */
+  .hero h1 .ch {
+    display: inline-block;
+    animation: place 280ms steps(4, end) both;
+    animation-delay: calc(var(--i) * 85ms + 80ms);
+  }
+  @keyframes place {
+    from { opacity: 0; transform: translateY(-.16em); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  /* Hovering a mod: the thumbnail bobs like a dropped item. */
+  .mod:hover .mod-art img,
+  .mod:focus-visible .mod-art img { animation: bob 1.1s steps(6, end) infinite alternate; }
+  @keyframes bob {
+    from { transform: scale(1.1) translateY(-3px); }
+    to   { transform: scale(1.1) translateY(3px); }
+  }
+
+  /* Opening a question: the answer grows in chunky steps. */
+  .faq details { interpolate-size: allow-keywords; }
+  .faq details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size .24s steps(5, end), content-visibility .24s allow-discrete;
+  }
+  .faq details[open]::details-content { block-size: auto; }
+  .faq summary::after { transition: transform .2s steps(3, end); }
+  .faq details[open] summary::after { transform: translateY(-50%) rotate(180deg); }
+
+  /* Pressing download: the button confirms. */
+  .btn.is-done { animation: pop .24s steps(3, end); }
+  @keyframes pop { 50% { transform: scale(1.05); } }
+  .btn { transition: opacity .2s steps(4, end); }
+
+  /* Switching theme: colors change over a quarter second, the icon turns. */
+  .theme-anim, .theme-anim *, .theme-anim *::before, .theme-anim *::after {
+    transition: background-color .25s steps(5, end), color .25s steps(5, end), box-shadow .25s steps(5, end) !important;
+  }
+  .theme-toggle.spin svg { animation: spin .32s steps(4, end); }
+  @keyframes spin { from { transform: rotate(-180deg); } to { transform: none; } }
+
+  /* Opening a mod: the thumbnail you clicked travels to its place on the next page. */
+  @view-transition { navigation: auto; }
+  .topbar { view-transition-name: topbar; }
+  .vt-thumb, .mod-hero { view-transition-name: mod-thumb; }
+  ::view-transition-group(mod-thumb) { animation-duration: .4s; animation-timing-function: steps(8, end); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
 }

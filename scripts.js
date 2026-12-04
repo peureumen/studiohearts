@@ -16,6 +16,7 @@
 
   const ICON = {
     download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>',
     external: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v6H4V6h6"/></svg>',
     discord: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 20l1.1-4.2A8.4 8.4 0 1 1 21 11.5Z"/></svg>',
     tiktok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
@@ -71,9 +72,15 @@
     paintToggle();
     toggle.addEventListener("click", () => {
       const next = currentTheme() === "dark" ? "light" : "dark";
+      root.classList.add("theme-anim");
+      clearTimeout(toggle._t);
+      toggle._t = setTimeout(() => root.classList.remove("theme-anim"), 350);
       root.dataset.theme = next;
       try { localStorage.setItem("carmenTheme", next); } catch (e) {}
       paintToggle();
+      toggle.classList.remove("spin");
+      void toggle.offsetWidth; // restart the animation
+      toggle.classList.add("spin");
     });
 
     const skip = el("a", "skip", "Skip to content");
@@ -161,6 +168,72 @@
     return releaseCache[mod.repo].then(list => summarize(list, mod));
   }
 
+
+  // ---------- motion helpers ----------
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // After a real download click, say so on the button for a moment.
+  function confirmDownload(button) {
+    button.addEventListener("click", () => {
+      if (button.classList.contains("is-loading") || button.getAttribute("target") === "_blank") return;
+      if (!button.classList.contains("is-done")) button._label = button.innerHTML;
+      withIcon(button, ICON.check, "Download started");
+      button.classList.remove("is-done");
+      void button.offsetWidth;
+      button.classList.add("is-done");
+      clearTimeout(button._t);
+      button._t = setTimeout(() => {
+        button.innerHTML = button._label;
+        button.classList.remove("is-done");
+      }, 2600);
+    });
+  }
+
+  // The thumbnail you click is the one that travels to the mod page (see view-transition in styles.css).
+  function travelOnClick(link, art) {
+    link.addEventListener("click", () => {
+      document.querySelectorAll(".vt-thumb").forEach(n => n.classList.remove("vt-thumb"));
+      art.classList.add("vt-thumb");
+    });
+  }
+  window.addEventListener("pageshow", e => {
+    if (e.persisted) document.querySelectorAll(".vt-thumb").forEach(n => n.classList.remove("vt-thumb"));
+  });
+
+  // Hero avatar: starts as a few big blocks and sharpens in steps, like a world loading in.
+  function pixelResolve(box) {
+    const img = box.querySelector("img");
+    const finish = () => box.classList.remove("will-resolve");
+    if (!img || calm) return finish();
+    const run = () => {
+      const size = 128;
+      const canvas = el("canvas", "resolve-canvas");
+      canvas.width = canvas.height = size;
+      canvas.setAttribute("aria-hidden", "true");
+      const ctx = canvas.getContext("2d");
+      const tmp = document.createElement("canvas");
+      const stages = [8, 16, 32, 64];
+      let i = 0;
+      box.append(canvas);
+      const step = () => {
+        const n = stages[i++];
+        tmp.width = tmp.height = n;
+        tmp.getContext("2d").drawImage(img, 0, 0, n, n);
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, size, size);
+        ctx.drawImage(tmp, 0, 0, size, size);
+        if (i < stages.length) setTimeout(step, 120);
+        else setTimeout(() => { finish(); canvas.remove(); }, 120);
+      };
+      setTimeout(step, 200);
+    };
+    if (img.complete && img.naturalWidth) run();
+    else {
+      img.addEventListener("load", run, { once: true });
+      img.addEventListener("error", finish, { once: true });
+    }
+  }
+
   // ---------- shared pieces ----------
   function chipRow(mod) {
     const row = el("div", "chips");
@@ -186,6 +259,8 @@
 
   // ---------- HOME ----------
   function renderHome() {
+    const heroArt = document.querySelector(".hero-art.will-resolve");
+    if (heroArt) pixelResolve(heroArt);
     const featuredHost = document.getElementById("featured");
     const grid = document.getElementById("mod-grid");
     if (!grid) return;
@@ -202,17 +277,20 @@
       const body = el("div", "featured-body");
       const name = el("h3", "featured-name");
       const link = el("a", "", featured.name);
-      link.href = "mods/" + featured.slug + "/";
+      link.href = "mods/" + featured.slug + ".html";
       name.append(link);
       const actions = el("div", "actions");
       const more = el("a", "btn btn-quiet", "Details");
-      more.href = "mods/" + featured.slug + "/";
+      more.href = "mods/" + featured.slug + ".html";
       featuredDownload = el("a", "btn btn-go");
       featuredDownload.href = "https://github.com/" + featured.repo + "/releases/tag/" + featured.tag;
       featuredDownload.target = "_blank";
       featuredDownload.rel = "noopener noreferrer";
       withIcon(featuredDownload, ICON.download, "Download .jar");
       actions.append(featuredDownload, more);
+      confirmDownload(featuredDownload);
+      travelOnClick(link, art);
+      travelOnClick(more, art);
       body.append(
         el("p", "featured-flag", "Featured"),
         name,
@@ -228,7 +306,7 @@
     const statNodes = {};
     githubMods.forEach(mod => {
       const card = el("a", "block mod");
-      card.href = "mods/" + mod.slug + "/";
+      card.href = "mods/" + mod.slug + ".html";
       const body = el("span", "mod-body");
       const stat = el("span", "mod-stat");
       stat.hidden = true;
@@ -241,7 +319,9 @@
       const foot = body.querySelector(".mod-foot");
       (mod.tags || []).forEach(t => foot.append(el("span", "chip chip-tag", t)));
       foot.append(stat);
-      card.append(thumb(mod, "mod-art", 320), body);
+      const art = thumb(mod, "mod-art", 320);
+      card.append(art, body);
+      travelOnClick(card, art);
       grid.append(card);
     });
 
@@ -294,6 +374,7 @@
     const meta = el("p", "dl-meta", "Checking GitHub for the newest file.");
     meta.setAttribute("aria-live", "polite");
     dl.append(button, meta);
+    confirmDownload(button);
     text.append(el("h1", "", mod.name), el("p", "mod-tagline", mod.tagline), chipRow(mod), dl);
     head.append(thumb(mod, "mod-hero", 320), text);
 
@@ -400,7 +481,7 @@
     pager.setAttribute("aria-label", "More mods");
     [[prev, "Previous"], [next, "Next"]].forEach(([m, label], i) => {
       const a = el("a", "pager-link" + (i ? " is-next" : ""));
-      a.href = BASE + "mods/" + m.slug + "/";
+      a.href = BASE + "mods/" + m.slug + ".html";
       a.append(el("span", "pager-label", label), el("span", "pager-name", m.name));
       pager.append(a);
     });

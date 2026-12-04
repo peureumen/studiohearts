@@ -3,11 +3,11 @@
 //
 // Adding a mod:
 //   1. Add an entry below.
-//   2. Copy any folder in /mods (e.g. mods/audify), rename it to the new slug,
-//      and change data-mod="…" plus the <title> and description in its index.html.
+//   2. Copy any file in /mods (e.g. mods/audify.html), rename it to <slug>.html,
+//      and change data-mod="…" plus the <title> and description inside it.
 //
 // Fields
-//   slug         folder name; the page lives at /mods/<slug>/
+//   slug         file name; the page lives at /mods/<slug>.html
 //   name         display name
 //   tagline      one line, shown on the card and at the top of the page
 //   tags         short labels shown on the card (e.g. "VFX", "Port")
